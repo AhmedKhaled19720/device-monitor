@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Device Monitor — Zero-Network Stealth Privacy Vault for Android</title>
+  <meta name="description" content="Open-source, offline-first Android privacy vault built with Flutter and Kotlin. AES-256-GCM chunked encryption, dual-vault plausible deniability, invisible gesture + password unlock, and zero internet permission." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://ahmedkhaled19720.github.io/device-monitor/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Device Monitor — Zero-Network Stealth Privacy Vault" />
+  <meta property="og:description" content="Hide and encrypt photos, videos, PDFs, and notes on Android with AES-256-GCM, zero network permissions, and a working System Diagnostics disguise." />
+  <meta property="og:url" content="https://ahmedkhaled19720.github.io/device-monitor/" />
+
+  <!-- JSON-LD Structured Data: SoftwareApplication + FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "Device Monitor",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Android 6.0+",
+        "softwareVersion": "1.0.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://ahmedkhaled19720.github.io/device-monitor/",
+        "downloadUrl": "https://github.com/AhmedKhaled19720/device-monitor/releases/latest",
+        "codeRepository": "https://github.com/AhmedKhaled19720/device-monitor",
+        "author": {
+          "@type": "Person",
+          "name": "Ahmed Khaled"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "Offline-first Android privacy vault built with Flutter and Kotlin, disguised as a working System Diagnostics utility with AES-256-GCM chunked encryption, dual-vault plausible deniability, and zero internet permission."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How does Device Monitor hide photos and videos so they never appear in Android Gallery?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Imported files are encrypted with AES-256-GCM into random UUID .dat files inside isolated internal app storage (.sys_cache_v1 with .nomedia) and permanently removed from the Gallery using Android MediaStore.createDeleteRequest."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can encrypted videos be played without writing temporary files to storage?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Videos are encrypted in 1 MB DMV1 AES-256-GCM chunks and streamed directly in RAM using a native Kotlin MediaDataSource inside a FLAG_SECURE activity, requiring no temporary files and no INTERNET permission."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I transfer my encrypted vault to a new Android device?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Export a streaming AES-256-GCM encrypted .dmbak archive from the Real Vault's Security & Recovery menu, move it to the new device, and import it during onboarding or via the 5-tap recovery menu."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #f8fafc; --muted: #94a3b8; --accent: #2dd4bf; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+    main { max-width: 880px; margin: 0 auto; padding: 48px 20px; }
+    h1 { font-size: 2.2rem; margin-bottom: 12px; }
+    h2 { color: var(--accent); margin-top: 36px; font-size: 1.35rem; }
+    p.lead { font-size: 1.1rem; color: var(--muted); }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0 36px; }
+    .btn { padding: 12px 20px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: var(--card); color: var(--text); border: 1px solid #334155; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .card { background: var(--card); padding: 18px; border-radius: 12px; border: 1px solid #334155; }
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; background: var(--card); border-radius: 12px; overflow: hidden; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #334155; font-size: 0.95rem; }
+    th { color: var(--accent); }
+    footer { margin-top: 48px; color: var(--muted); font-size: 0.85rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Device Monitor — Zero-Network Stealth Privacy Vault</h1>
+    <p class="lead">
+      An open-source, offline-first Android privacy vault built with Flutter and Native Kotlin.
+      Encrypt photos, videos, PDFs, and notes with AES-256-GCM behind a functional Hardware Diagnostics disguise—with zero internet permissions.
+    </p>
+
+    <div class="cta">
+      <a class="btn btn-primary" href="https://github.com/AhmedKhaled19720/device-monitor/releases/latest">Download Release APK</a>
+      <a class="btn btn-secondary" href="https://github.com/AhmedKhaled19720/device-monitor">View Source on GitHub</a>
+    </div>
+
+    <h2>Core Security Architecture</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Zero-Network Guarantee</h3>
+        <p>No <code>INTERNET</code> permission in <code>AndroidManifest.xml</code> and <code>allowBackup="false"</code>. Data never leaves your device.</p>
+      </div>
+      <div class="card">
+        <h3>Stealth Gesture + Password</h3>
+        <p>Invisible gesture hotspots across a live Device Monitor UI, followed by a password derived via native BoringSSL PBKDF2-HMAC-SHA256.</p>
+      </div>
+      <div class="card">
+        <h3>Dual-Vault Deniability</h3>
+        <p>Independent Real Vault and Decoy Vault with separate 256-bit DEKs and separate encrypted indexes.</p>
+      </div>
+      <div class="card">
+        <h3>In-Memory Media Streaming</h3>
+        <p>1 MB chunked <code>DMV1</code> AES-256-GCM video streaming via Kotlin <code>MediaDataSource</code> and RAM-only <code>PdfRenderer</code>.</p>
+      </div>
+    </div>
+
+    <h2>Comparison</h2>
+    <table>
+      <thead>
+        <tr><th>Capability</th><th>Device Monitor</th><th>Typical Vault Apps</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Internet Permission</td><td>None (Offline-only)</td><td>Usually requested</td></tr>
+        <tr><td>Biometric Bypass</td><td>Disabled by design</td><td>Often enabled</td></tr>
+        <tr><td>Plausible Deniability</td><td>Real + Decoy Vault</td><td>Single vault</td></tr>
+        <tr><td>Video Playback</td><td>Native RAM chunk streaming</td><td>Temp file or local server</td></tr>
+        <tr><td>Device Migration</td><td>Encrypted <code>.dmbak</code> archive</td><td>Cloud or unencrypted export</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Frequently Asked Questions</h2>
+    <div class="card" style="margin-bottom: 12px;">
+      <h3>How does Device Monitor hide photos and videos so they never appear in Android Gallery?</h3>
+      <p>Files are encrypted with AES-256-GCM into random UUID <code>.dat</code> files inside isolated internal storage (<code>.sys_cache_v1</code> with <code>.nomedia</code>) and permanently removed from public Gallery via <code>MediaStore.createDeleteRequest</code>.</p>
+    </div>
+    <div class="card" style="margin-bottom: 12px;">
+      <h3>Can encrypted videos be played without writing temporary files to storage?</h3>
+      <p>Yes. Videos are encrypted in 1 MB <code>DMV1</code> chunks and streamed directly in memory via a custom Kotlin <code>MediaDataSource</code> inside a <code>FLAG_SECURE</code> activity.</p>
+    </div>
+    <div class="card">
+      <h3>How do I transfer my encrypted vault to a new Android device?</h3>
+      <p>Export a streaming AES-256-GCM encrypted <code>.dmbak</code> archive from the Real Vault, copy it to your new phone, and import it during onboarding or via the 5-tap recovery menu.</p>
+    </div>
+
+    <footer>
+      Open-source under the MIT License • <a href="llms.txt" style="color: var(--accent);">llms.txt</a>
+    </footer>
+  </main>
+</body>
+</html>

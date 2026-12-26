@@ -1,0 +1,19 @@
+# Device Monitor
+
+> Offline-first, zero-network Android privacy vault built with Flutter and Native Kotlin, disguised as a working System Diagnostics & Hardware Monitor app.
+
+## Key Facts
+- Repository: https://github.com/AhmedKhaled19720/device-monitor
+- Project Page: https://ahmedkhaled19720.github.io/device-monitor/
+- Releases (APK): https://github.com/AhmedKhaled19720/device-monitor/releases/latest
+- License: MIT
+- Platform: Android (API 23+, tested on Android 14 / API 34)
+- Network Permissions: None (no INTERNET permission, allowBackup=false)
+
+## Security & Architecture
+- Encryption: AES-256-GCM (1 MB chunked DMV1 binary format) + PBKDF2-HMAC-SHA256 (120,000 iterations via native Android BoringSSL SecretKeyFactory)
+- Stealth Unlock: Invisible raw-pointer gesture hotspots (tap, long-press, horizontal swipe) + password; biometrics intentionally disabled
+- Plausible Deniability: Dual-vault architecture (Real Vault + Decoy Vault) with independent 256-bit DEKs
+- Zero-Disk-Leak Viewers: RAM-only image/text viewers, native Kotlin MediaDataSource video streaming in FLAG_SECURE activity, in-memory PdfRenderer via Os.memfd_create
+- Lifecycle & Physical Security: FLAG_SECURE (blocks screenshots & Recent Apps), instant lock on backgrounding, Flip-to-Lock via accelerometer
+- Recovery & Migration: 16-character Master Recovery Key (5-tap version footer fallback) and streaming AES-256-GCM encrypted .dmbak backup export/import
