@@ -191,31 +191,42 @@ class _VaultHomeScreenState extends State<VaultHomeScreen>
     }
   }
 
+  Future<void> _playVideoItem(VaultItem item) async {
+    if (item.encryptedFileName == null) return;
+    final encFile = await widget.vaultService.encryptedFileFor(item.encryptedFileName!);
+    final keyBytes = await widget.vaultService.extractRawKeyBytes();
+    _suppressAutoLock = true;
+    try {
+      await NativeBridge.playEncryptedVideo(
+        encryptedPath: encFile.path,
+        rawKeyBytes: keyBytes,
+      );
+    } finally {
+      keyBytes.fillRange(0, keyBytes.length, 0);
+      _suppressAutoLock = false;
+    }
+  }
+
   Future<void> _openItem(VaultItem item) async {
     switch (item.type) {
       case VaultItemType.photo:
+        final mediaItems = _filteredItems
+            .where((i) => i.type == VaultItemType.photo || i.type == VaultItemType.video)
+            .toList();
+        final idx = mediaItems.indexWhere((i) => i.id == item.id);
         await Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => SecurePhotoViewer(
               vaultService: widget.vaultService,
               item: item,
+              galleryItems: mediaItems,
+              initialIndex: idx < 0 ? 0 : idx,
+              onPlayVideo: _playVideoItem,
             ),
           ),
         );
       case VaultItemType.video:
-        if (item.encryptedFileName == null) return;
-        final encFile = await widget.vaultService.encryptedFileFor(item.encryptedFileName!);
-        final keyBytes = await widget.vaultService.extractRawKeyBytes();
-        _suppressAutoLock = true;
-        try {
-          await NativeBridge.playEncryptedVideo(
-            encryptedPath: encFile.path,
-            rawKeyBytes: keyBytes,
-          );
-        } finally {
-          keyBytes.fillRange(0, keyBytes.length, 0);
-          _suppressAutoLock = false;
-        }
+        await _playVideoItem(item);
       case VaultItemType.file:
         final isPdf = item.mimeType == 'application/pdf' ||
             item.title.toLowerCase().endsWith('.pdf');

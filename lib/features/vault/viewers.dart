@@ -7,14 +7,22 @@ import '../../core/platform/native_bridge.dart';
 import '../../core/storage/vault_models.dart';
 import '../../core/storage/vault_service.dart';
 
+/// Swipeable gallery viewer for photos and videos in the current folder/filter.
+/// Decrypts only the active item (plus ±1 neighbor) in RAM and wipes buffers on close.
 class SecurePhotoViewer extends StatefulWidget {
   final VaultService vaultService;
   final VaultItem item;
+  final List<VaultItem>? galleryItems;
+  final int initialIndex;
+  final Future<void> Function(VaultItem videoItem)? onPlayVideo;
 
   const SecurePhotoViewer({
     super.key,
     required this.vaultService,
     required this.item,
+    this.galleryItems,
+    this.initialIndex = 0,
+    this.onPlayVideo,
   });
 
   @override
@@ -22,50 +30,146 @@ class SecurePhotoViewer extends StatefulWidget {
 }
 
 class _SecurePhotoViewerState extends State<SecurePhotoViewer> {
-  Uint8List? _bytes;
-  String? _error;
+  late final List<VaultItem> _items;
+  late final PageController _pageController;
+  late int _currentIndex;
+  final Map<String, Uint8List> _cache = {};
+  final Map<String, String> _errors = {};
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _items = (widget.galleryItems != null && widget.galleryItems!.isNotEmpty)
+        ? widget.galleryItems!
+        : [widget.item];
+    _currentIndex = widget.initialIndex.clamp(0, _items.length - 1);
+    _pageController = PageController(initialPage: _currentIndex);
+    _loadAround(_currentIndex);
   }
 
-  Future<void> _load() async {
+  Future<void> _loadAround(int index) async {
+    await _loadItem(index);
+    if (index + 1 < _items.length) _loadItem(index + 1);
+    if (index - 1 >= 0) _loadItem(index - 1);
+    _evictDistant(index);
+  }
+
+  Future<void> _loadItem(int index) async {
+    final item = _items[index];
+    if (_cache.containsKey(item.id) || _errors.containsKey(item.id)) return;
     try {
-      final data = await widget.vaultService.decryptItemToMemory(widget.item);
-      if (mounted) setState(() => _bytes = data);
+      Uint8List? data;
+      if (item.type == VaultItemType.video) {
+        data = await widget.vaultService.decryptThumbnailToMemory(item);
+        data ??= Uint8List(0);
+      } else {
+        data = await widget.vaultService.decryptItemToMemory(item);
+      }
+      if (mounted) {
+        setState(() => _cache[item.id] = data!);
+      } else {
+        data.fillRange(0, data.length, 0);
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _errors[item.id] = e.toString());
+    }
+  }
+
+  void _evictDistant(int center) {
+    final keepIds = <String>{};
+    for (var i = center - 1; i <= center + 1; i++) {
+      if (i >= 0 && i < _items.length) keepIds.add(_items[i].id);
+    }
+    final toRemove = _cache.keys.where((id) => !keepIds.contains(id)).toList();
+    for (final id in toRemove) {
+      final buf = _cache.remove(id);
+      buf?.fillRange(0, buf.length, 0);
     }
   }
 
   @override
   void dispose() {
-    _bytes?.fillRange(0, _bytes!.length, 0);
-    _bytes = null;
+    _pageController.dispose();
+    for (final buf in _cache.values) {
+      buf.fillRange(0, buf.length, 0);
+    }
+    _cache.clear();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final current = _items[_currentIndex];
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
-        title: Text(widget.item.title),
+        title: Text(current.title, overflow: TextOverflow.ellipsis),
+        actions: [
+          if (_items.length > 1)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Text(
+                  '${_currentIndex + 1} / ${_items.length}',
+                  style: const TextStyle(color: Colors.white70, fontSize: 13),
+                ),
+              ),
+            ),
+        ],
       ),
-      body: Center(
-        child: _error != null
-            ? Text(_error!, style: const TextStyle(color: Colors.redAccent))
-            : _bytes == null
-                ? const CircularProgressIndicator()
-                : InteractiveViewer(
-                    minScale: 0.5,
-                    maxScale: 5.0,
-                    child: Image.memory(_bytes!, fit: BoxFit.contain),
+      body: PageView.builder(
+        controller: _pageController,
+        itemCount: _items.length,
+        onPageChanged: (idx) {
+          setState(() => _currentIndex = idx);
+          _loadAround(idx);
+        },
+        itemBuilder: (_, idx) {
+          final item = _items[idx];
+          final err = _errors[item.id];
+          final bytes = _cache[item.id];
+
+          if (err != null) {
+            return Center(
+              child: Text(err, style: const TextStyle(color: Colors.redAccent)),
+            );
+          }
+          if (bytes == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (item.type == VaultItemType.video) {
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                if (bytes.isNotEmpty)
+                  Image.memory(bytes, fit: BoxFit.contain)
+                else
+                  const Center(
+                    child: Icon(Icons.videocam, color: Colors.white38, size: 72),
                   ),
+                Center(
+                  child: IconButton(
+                    iconSize: 72,
+                    icon: const Icon(
+                      Icons.play_circle_fill,
+                      color: Colors.white,
+                    ),
+                    onPressed: () => widget.onPlayVideo?.call(item),
+                  ),
+                ),
+              ],
+            );
+          }
+          return Center(
+            child: InteractiveViewer(
+              minScale: 0.5,
+              maxScale: 5.0,
+              child: Image.memory(bytes, fit: BoxFit.contain),
+            ),
+          );
+        },
       ),
     );
   }

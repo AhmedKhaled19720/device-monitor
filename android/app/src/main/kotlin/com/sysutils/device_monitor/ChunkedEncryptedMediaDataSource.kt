@@ -4,6 +4,7 @@ import android.media.MediaDataSource
 import java.io.File
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
+import java.util.LinkedHashMap
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -11,6 +12,7 @@ import javax.crypto.spec.SecretKeySpec
 /**
  * Streams a DMV1 chunked AES-256-GCM encrypted video directly into Android's MediaPlayer
  * without ever writing decrypted bytes to disk or opening a network socket.
+ * Uses a 4-chunk in-memory LRU cache for smooth scrubbing and playback.
  */
 class ChunkedEncryptedMediaDataSource(
     encryptedFile: File,
@@ -22,8 +24,15 @@ class ChunkedEncryptedMediaDataSource(
     private val totalPlaintextSize: Long
     private val keySpec = SecretKeySpec(keyBytes, "AES")
 
-    private var cachedChunkIndex: Long = -1
-    private var cachedPlainChunk: ByteArray = ByteArray(0)
+    private val chunkCache = object : LinkedHashMap<Long, ByteArray>(4, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, ByteArray>?): Boolean {
+            if (size > 4) {
+                eldest?.value?.fill(0)
+                return true
+            }
+            return false
+        }
+    }
 
     init {
         val header = ByteArray(16)
@@ -69,9 +78,7 @@ class ChunkedEncryptedMediaDataSource(
     }
 
     private fun getOrDecryptChunk(chunkIndex: Long): ByteArray {
-        if (chunkIndex == cachedChunkIndex) {
-            return cachedPlainChunk
-        }
+        chunkCache[chunkIndex]?.let { return it }
 
         val chunkOffsetInFile = 16L + chunkIndex * (12L + chunkPlaintextSize + 16L)
         val expectedPlainLen = minOf(
@@ -90,16 +97,16 @@ class ChunkedEncryptedMediaDataSource(
         cipher.init(Cipher.DECRYPT_MODE, keySpec, GCMParameterSpec(128, nonce))
         val plain = cipher.doFinal(cipherAndTag)
 
-        cachedChunkIndex = chunkIndex
-        cachedPlainChunk = plain
+        chunkCache[chunkIndex] = plain
         return plain
     }
 
     @Synchronized
     override fun close() {
-        cachedPlainChunk.fill(0)
-        cachedPlainChunk = ByteArray(0)
-        cachedChunkIndex = -1
+        for (buf in chunkCache.values) {
+            buf.fill(0)
+        }
+        chunkCache.clear()
         keyBytes.fill(0)
         raf.close()
     }
